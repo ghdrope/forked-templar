@@ -309,7 +309,7 @@ func TestToJson(t *testing.T) {
 
 	expected := `{"key1":"value1","key2":42}`
 
-	result, err := toJson(input)
+	result, err := toJSON(input)
 
 	require.NoError(t, err)
 	assert.JSONEq(t, expected, result)
@@ -324,7 +324,7 @@ func TestFromJson(t *testing.T) {
 		"key2": float64(42),
 	}
 
-	result, err := fromJson(input)
+	result, err := fromJSON(input)
 
 	require.NoError(t, err)
 	assert.Equal(t, expected, result)
@@ -340,7 +340,7 @@ func TestFromJsonArray(t *testing.T) {
 		1: "value2",
 	}
 
-	result, err := fromJson(input)
+	result, err := fromJSON(input)
 
 	require.NoError(t, err)
 	assert.Equal(t, expected, result)
@@ -350,7 +350,7 @@ func TestFromJsonArray(t *testing.T) {
 func TestFromJsonInvalid(t *testing.T) {
 	input := `{"key":`
 
-	_, err := fromJson(input)
+	_, err := fromJSON(input)
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "error converting from JSON")
@@ -425,7 +425,7 @@ func TestImportContentInvalidTemplate(t *testing.T) {
 // TestConversionErrors verifies that values that can't be converted return
 // an error (or, for toToml, the error text).
 func TestConversionErrors(t *testing.T) {
-	_, err := toJson(make(chan int))
+	_, err := toJSON(make(chan int))
 	assert.Error(t, err)
 
 	assert.NotEmpty(t, toToml(42), "a non-table value can't be encoded as TOML")

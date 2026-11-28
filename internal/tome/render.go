@@ -300,7 +300,7 @@ func (t *Tome) renderRegularFile(
 	}
 
 	if copyFile {
-		if err := os.WriteFile(outputPath, content, mode); err != nil {
+		if err := os.WriteFile(outputPath, content, mode); err != nil { //nolint:gosec // G703: outputPath is the destination the user asked to render to
 			return fmt.Errorf("error writing output file: %w", err)
 		}
 	} else {

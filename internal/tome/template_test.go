@@ -169,14 +169,11 @@ func TestFindMissingTemplateKeys(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tmpl := parseTemplateForTest(t, tt.template)
 
-			missing, err := findMissingTemplateKeys(
+			missing := findMissingTemplateKeys(
 				tmpl,
 				tt.template,
 				tt.values,
 			)
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
 
 			if len(missing) != len(tt.wantNames) {
 				t.Fatalf(

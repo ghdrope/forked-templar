@@ -1,16 +1,24 @@
 package main
 
 import (
+	"context"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"go.uber.org/zap"
-	"sigs.k8s.io/controller-runtime/pkg/manager/signals"
 )
 
 func main() {
+	os.Exit(run())
+}
 
+// run is main without os.Exit, so the deferred calls (signal handler, log
+// flush) always run before the process exits.
+func run() int {
 	// Setup a context that is automatically cancelled on SIGINT/SIGTERM.
-	ctx := signals.SetupSignalHandler()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	logger, err := zap.NewProduction()
 	if err != nil {
@@ -24,6 +32,7 @@ func main() {
 
 	if err := Execute(ctx); err != nil {
 		zap.L().Error("fatal error during execution", zap.Error(err))
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }

@@ -1,134 +1,94 @@
-# Forked-Templar
+# forked-templar
 
-![Templar](https://github.com/user-attachments/assets/9a145b75-082e-4474-b1bc-b1313e8d5530)
+A maintained fork of [Templar](https://github.com/romosch/templar) by Nicolas Morew: a templating engine for whole directories, built on Go's `text/template` and [Sprig](https://masterminds.github.io/sprig).
 
-Templar is a fast, lightweight templating engine for directories and files, built with Go’s text/template and Sprig.
-It lets you define how directories are generated using simple, declarative control files, enabling dynamic, repeatable, and fully configurable project structures.
+## About this fork
 
-Templar is ideal for generating config files, scaffolding projects, or automating deployments — all with clean, composable templates.
+I use Templar in deployment pipelines, so I took over its maintenance here. Compared to the original:
 
-## ✨ Features
+- Upgraded Go and moved the CLI to [cobra](https://github.com/spf13/cobra), with `render` and `version` subcommands
+- Added unit tests across the render, tome and values packages
+- Fixed option, sub-tome and values parsing
+- Added CI with linting, CodeQL and govulncheck, using [templates-ci](https://github.com/ghdrope/templates-ci)
+- Publishes release binaries and multi-arch container images
 
-- Directory-aware templating: Template entire directory trees, not just individual files.
-- Control files (Tomes) define generation rules locally, per directory, (similar to a Makefile for templates).
-- Tomes are templated themselves, as well as file- and directory names, allowing for dynamic output directroy structures.
-- Filenames and paths are also templated, as well as symbolic-link names and their targets
-- Go templates + Sprig functions: Powerful templating features out of the box.
+The template syntax and `.tome.yaml` format are unchanged, so existing templates work as before.
 
-## 📦 Installation
+## Installation
 
-### Download
-
-Download a prebuilt binary from the [Releases](/romosch/templar/releases).
-
-### Clone/Build
-
-1. Clone the repository:
-
-    ```bash
-    git clone https://github.com/romosch/templar.git
-    cd templar
-    ```
-
-2. Build the binary:
-
-    ```bash
-    go build -o templar
-    ```
-
-## 🛠️ Usage
+Download a binary from [Releases](https://github.com/ghdrope/forked-templar/releases), or use the container image:
 
 ```bash
-templar [options] <input dir/file>
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/ghdrope/forked-templar:latest templar render -o out templates/
 ```
 
-### 🧰 Options
+Or build it from source:
 
-- `-c`, `--copy` Glob pattern for files to copy without templating (can be repeated)
-- `-d`, `--dry-run` Simulate actions without writing files
-- `-e`, `--exclude` Glob pattern of files to exclude (can be repeated)
-- `-F`, `--force` Overwrite files in output directory without confirmation
-- `-h`, `--help`Show help and exit
-- `-i`, `--include` Glob pattern of files to include (can be repeated)
-- `-m`, `--mode` Set file mode (permissions) for created files (octal or symbolic)
-- `-o`, `--out` Output directory for generated files (default: standard output)
-- `-s`, `--s` Set a value (key=value) (can be repeated)
-- `-S`, `--strict` Fail on missing values
-- `-r`, `--strip` Suffix to strip from output filenames if templated (can be repeated)
-- `-t`, `--temp` Glob pattern for files to template; others are copied as-is (mutually exclusive with `--copy`)
-- `-v`, `--values` Path to values YAML file (can be repeated)
-- `-D`, `--verbose` Enable verbose logging
-- `-V`, `--version` Show version and exit
+```bash
+git clone https://github.com/ghdrope/forked-templar.git
+cd forked-templar
+go build -o templar ./cmd
+```
 
-### 🧾 Tomes
+## Usage
 
-A Tome is a special YAML file (`.tome.yaml`) placed inside any template directory.
-It acts as a blueprint for rendering, telling Templar how the contents of that directory should be processed and where the generated outputs should be written.
+```bash
+templar render [options] <input dir/file>
+templar version [--short]
+```
 
-Tomes enable local control and dynamic generation. A single template directory can produce one, many, or differently customized outputs, all from the same source.
+### Options
 
-Tome files themselves are templates. Before being evaluated, a .tome.yaml is rendered just like any other file — allowing using input variables, conditional logic, and Sprig functions to control how the directory behaves based on the provided values.
+| Flag | Description |
+| --- | --- |
+| `-o`, `--out` | Output directory (default: standard output) |
+| `-v`, `--values` | Values YAML file (can be repeated) |
+| `-s`, `--set` | Set a value as `key=value` (can be repeated) |
+| `-i`, `--include` | Glob pattern of files to include (can be repeated) |
+| `-e`, `--exclude` | Glob pattern of files to exclude (can be repeated) |
+| `-t`, `--temp` | Glob pattern of files to template; others are copied as-is (mutually exclusive with `--copy`) |
+| `-c`, `--copy` | Glob pattern of files to copy without templating (can be repeated) |
+| `-r`, `--strip` | Suffix to strip from output filenames (can be repeated) |
+| `-m`, `--mode` | File mode for created files (octal or symbolic) |
+| `-S`, `--strict` | Fail on missing values |
+| `-F`, `--force` | Overwrite existing files without asking |
+| `-d`, `--dry-run` | Show what would be written, without writing |
+| `-D`, `--verbose` | Verbose logging |
 
-#### Properties
+## Tomes
 
-A .tome.yaml file can be composed of a single tome, or a list of them, each with the following properties:
+A tome is a `.tome.yaml` file placed in a template directory. It tells Templar how to render that directory and where to write the output, so one template directory can produce one, many or differently customised outputs.
 
-| Property  | Type          | Description                                                                 | Default          |
-|-----------|---------------|-----------------------------------------------------------------------------|------------------|
-| `mode`    | `string`      | Octal/symbolic file-mode specifying rendered files type and permissions     | Same as template |
-| `target`  | `string`      | Target directory (relative or absolute)                                     | Same as template |
-| `strip`   | `string`      | Suffix to strip from output filenames                                       | None             |
-| `include` | `[]string`    | Glob patterns of files to include (can be repeated)                         | All              |
-| `exclude` | `[]string`    | Glob patterns of files to exclude (can be repeated)                         | None             |
-| `copy`    | `[]string`    | Glob patterns for files to copy without templating (can be repeated)        | None             |
-| `temp`    | `[]string`    | Glob patterns for files to template; others copied                          | All              |
-| `values`  | `map[string]` | Default values for rendering, overridden by higher-level values                          | None             |
+Tomes are templates themselves: they are rendered with the same values before being read, so they can use variables, conditions and Sprig functions.
 
-### Templates
+A `.tome.yaml` holds a single tome or a list of them:
 
-Templar uses Go's [text/template](https://pkg.go.dev/text/template) extended with functions from [sprig](https://masterminds.github.io/sprig)
-and the following custom functions:
+| Property | Type | Description | Default |
+| --- | --- | --- | --- |
+| `mode` | `string` | File mode (octal or symbolic) for rendered files | Same as template |
+| `target` | `string` | Target directory (relative or absolute) | Same as template |
+| `strip` | `string` | Suffix to strip from output filenames | None |
+| `include` | `[]string` | Glob patterns of files to include | All |
+| `exclude` | `[]string` | Glob patterns of files to exclude | None |
+| `copy` | `[]string` | Glob patterns of files to copy without templating | None |
+| `temp` | `[]string` | Glob patterns of files to template; others are copied | All |
+| `values` | `map[string]` | Default values, overridden by higher-level values | None |
 
-#### `seq`
+File names, directory names and symbolic links (names and targets) are templated too.
 
-Returns a slice Overrides the sprig [seq](https://masterminds.github.io/sprig/integer_slice.html) function to return a slice instead of a string.
+## Template functions
 
-#### `include`
+All [Sprig](https://masterminds.github.io/sprig) functions, plus:
 
-Imports the content from another file. The imported content is templated using the same values as for the current file.
+| Function | Description |
+| --- | --- |
+| `include` | Inserts another file, rendered with the same values |
+| `seq` | Returns a slice of integers (Sprig's `seq` returns a string) |
+| `toYaml` / `fromYaml` | Converts to and from YAML |
+| `toJson` / `fromJson` | Converts to and from JSON |
+| `toToml` / `fromToml` | Converts to and from TOML |
+| `required` | Fails if the value is not set |
 
-#### `toYaml`
+## License
 
-Converts a given list, slice, array, dict, or object to YAML string.
-
-#### `fromYaml`
-
-Converts a YAML string to an iterable map object.
-
-#### `toJson`
-
-Converts a list, slice, array, dict, or object to JSON string.
-
-#### `fromJson`
-
-Converts a JSON string to an iterable map object.
-
-#### `toToml`
-
-Converts a list, slice, array, dict, or object to TOML string.
-
-#### `fromToml`
-
-Converts a TOML string to an iterable map object.
-
-#### `required`
-
-Throws an error if passed variable is undefined
-
-## 🤝 Contributions
-
-Contributions are welcome! Please open an issue or submit a pull request.
-
-## 📜 License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+MIT, as in the original project. See [LICENSE](LICENSE).

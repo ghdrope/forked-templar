@@ -138,7 +138,7 @@ func isHTTPURL(path string) bool {
 // readHTTPContent fetches content from an HTTP(S) URL and returns the response
 // body after validating the HTTP status code.
 func readHTTPContent(path string) ([]byte, error) {
-	resp, err := http.Get(path)
+	resp, err := http.Get(path) //nolint:gosec,noctx // G107: fetching the URL written in the template is the point of this function
 	if err != nil {
 		return nil, fmt.Errorf("error fetching URL %s: %w", path, err)
 	}
@@ -222,8 +222,8 @@ func fromToml(text string) (map[string]any, error) {
 	return result, nil
 }
 
-// toJson converts a Go value to a JSON string.
-func toJson(value any) (string, error) {
+// toJSON converts a Go value to a JSON string.
+func toJSON(value any) (string, error) {
 	data, err := json.Marshal(value)
 	if err != nil {
 		return "", fmt.Errorf("error converting to JSON: %w", err)
@@ -232,9 +232,9 @@ func toJson(value any) (string, error) {
 	return string(data), nil
 }
 
-// fromJson converts a JSON string into a map, using numeric indexes for
+// fromJSON converts a JSON string into a map, using numeric indexes for
 // top-level arrays.
-func fromJson(text string) (map[any]any, error) {
+func fromJSON(text string) (map[any]any, error) {
 	result := map[any]any{}
 
 	var object map[string]any
@@ -286,8 +286,8 @@ func (t *Tome) funcMap(dir string) template.FuncMap {
 	functions["fromToml"] = fromToml
 	functions["toYaml"] = toYaml
 	functions["fromYaml"] = fromYaml
-	functions["toJson"] = toJson
-	functions["fromJson"] = fromJson
+	functions["toJson"] = toJSON
+	functions["fromJson"] = fromJSON
 	functions["required"] = required
 
 	return functions

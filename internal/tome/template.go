@@ -21,18 +21,11 @@ func (t *Tome) Template(writer io.Writer, text string, name string) error {
 		return err
 	}
 
-	missingTemplateKeys, err := findMissingTemplateKeys(
+	missingTemplateKeys := findMissingTemplateKeys(
 		tmpl,
 		text,
 		t.Values,
 	)
-	if err != nil {
-		return fmt.Errorf(
-			"error finding missing template keys for %s: %w",
-			name,
-			err,
-		)
-	}
 
 	if len(missingTemplateKeys) > 0 {
 		for _, missingKey := range missingTemplateKeys {
@@ -70,7 +63,7 @@ func findMissingTemplateKeys(
 	tmpl *template.Template,
 	tmplStr string,
 	values map[string]any,
-) ([]MissingKey, error) {
+) []MissingKey {
 	var missing []MissingKey
 
 	lines := strings.Split(tmplStr, "\n")
@@ -122,7 +115,7 @@ func findMissingTemplateKeys(
 
 	walk(tmpl.Root)
 
-	return missing, nil
+	return missing
 }
 
 // positionFromOffset converts a template parse position into a one-based

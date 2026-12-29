@@ -188,7 +188,7 @@ func (t *Tome) renderFile(
 		return nil
 	}
 
-	if err := os.MkdirAll(filepath.Dir(outputPath), parentDirMode); err != nil {
+	if err := os.MkdirAll(filepath.Dir(outputPath), parentDirMode); err != nil { //nolint:gosec // G301: rendered output is not secret, so its directories get the usual 0755
 		return fmt.Errorf("error creating output directory: %w", err)
 	}
 
